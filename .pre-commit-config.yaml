@@ -1,0 +1,29 @@
+default_install_hook_types:
+  - pre-commit
+  - post-checkout
+  - post-merge
+  - post-rewrite
+repos:
+  - repo: https://github.com/astral-sh/uv-pre-commit
+    # uv version.
+    rev: 0.6.16
+    hooks:
+      - id: uv-sync
+        args: []
+  - repo: local
+    hooks:
+      - id: pyright
+        name: pyright
+        entry: bash -c "task lint:type-check || true"
+        language: system
+        types: [python]
+        pass_filenames: false
+        stages: [pre-commit]
+        require_serial: true
+      - id: lint
+        name: linter
+        entry: uv run --locked ruff check --no-fix
+        language: system
+        types: [python]
+        pass_filenames: false
+        stages: [pre-commit]

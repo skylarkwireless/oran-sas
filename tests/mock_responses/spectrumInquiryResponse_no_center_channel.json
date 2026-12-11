@@ -1,0 +1,134 @@
+{
+    "cbsdId": "2AS22-LUMACH2/717c3b78dff5f31f5c0a1b3a6063252b3eb1601b",
+    "availableChannel": [
+        {
+            "frequencyRange": {
+                "lowFrequency": 3550000000,
+                "highFrequency": 3560000000
+            },
+            "channelType": "GAA",
+            "ruleApplied": "FCC_PART_96",
+            "maxEirp": 22
+        },
+        {
+            "frequencyRange": {
+                "lowFrequency": 3560000000,
+                "highFrequency": 3570000000
+            },
+            "channelType": "GAA",
+            "ruleApplied": "FCC_PART_96",
+            "maxEirp": 22
+        },
+        {
+            "frequencyRange": {
+                "lowFrequency": 3570000000,
+                "highFrequency": 3580000000
+            },
+            "channelType": "GAA",
+            "ruleApplied": "FCC_PART_96",
+            "maxEirp": 22
+        },
+        {
+            "frequencyRange": {
+                "lowFrequency": 3580000000,
+                "highFrequency": 3590000000
+            },
+            "channelType": "GAA",
+            "ruleApplied": "FCC_PART_96",
+            "maxEirp": 22
+        },
+        {
+            "frequencyRange": {
+                "lowFrequency": 3590000000,
+                "highFrequency": 3600000000
+            },
+            "channelType": "GAA",
+            "ruleApplied": "FCC_PART_96",
+            "maxEirp": 22
+        },
+        {
+            "frequencyRange": {
+                "lowFrequency": 3600000000,
+                "highFrequency": 3610000000
+            },
+            "channelType": "GAA",
+            "ruleApplied": "FCC_PART_96",
+            "maxEirp": 22
+        },
+        {
+            "frequencyRange": {
+                "lowFrequency": 3610000000,
+                "highFrequency": 3620000000
+            },
+            "channelType": "GAA",
+            "ruleApplied": "FCC_PART_96",
+            "maxEirp": 22
+        },
+        {
+            "frequencyRange": {
+                "lowFrequency": 3630000000,
+                "highFrequency": 3640000000
+            },
+            "channelType": "GAA",
+            "ruleApplied": "FCC_PART_96",
+            "maxEirp": 22
+        },
+        {
+            "frequencyRange": {
+                "lowFrequency": 3640000000,
+                "highFrequency": 3650000000
+            },
+            "channelType": "GAA",
+            "ruleApplied": "FCC_PART_96",
+            "maxEirp": 22
+        },
+        {
+            "frequencyRange": {
+                "lowFrequency": 3650000000,
+                "highFrequency": 3660000000
+            },
+            "channelType": "GAA",
+            "ruleApplied": "FCC_PART_96",
+            "maxEirp": 22
+        },
+        {
+            "frequencyRange": {
+                "lowFrequency": 3660000000,
+                "highFrequency": 3670000000
+            },
+            "channelType": "GAA",
+            "ruleApplied": "FCC_PART_96",
+            "maxEirp": 22
+        },
+        {
+            "frequencyRange": {
+                "lowFrequency": 3670000000,
+                "highFrequency": 3680000000
+            },
+            "channelType": "GAA",
+            "ruleApplied": "FCC_PART_96",
+            "maxEirp": 22
+        },
+        {
+            "frequencyRange": {
+                "lowFrequency": 3680000000,
+                "highFrequency": 3690000000
+            },
+            "channelType": "GAA",
+            "ruleApplied": "FCC_PART_96",
+            "maxEirp": 22
+        },
+        {
+            "frequencyRange": {
+                "lowFrequency": 3690000000,
+                "highFrequency": 3700000000
+            },
+            "channelType": "GAA",
+            "ruleApplied": "FCC_PART_96",
+            "maxEirp": 22
+        }
+    ],
+    "response": {
+        "responseCode": 0
+    }
+}

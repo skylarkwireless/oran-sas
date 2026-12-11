@@ -1,0 +1,77 @@
+syntax = "proto3";
+
+import "google/protobuf/timestamp.proto";
+import "oran_messages.proto";
+import "sas_messages.proto";
+
+package messaging;
+
+// A routed request or response. The response echoes the request message ID.
+message RoutingMsg {
+  repeated string to = 1;
+  repeated string sender = 2;
+  string message_id = 3;
+
+  bool enable_timing = 4;
+  repeated DiagnosticTiming timings = 5;
+
+  oneof payload {
+    RequestMsg request = 6;
+    ResponseMsg response = 7;
+  };
+
+  google.protobuf.Timestamp expires_at = 8;
+}
+
+message DiagnosticTiming {
+  string name = 1;
+  google.protobuf.Timestamp timestamp = 2;
+}
+
+message RequestMsg {
+  // Older peers used these field numbers for tower management requests.
+  reserved 1, 4, 5;
+
+  oneof content {
+    messaging.OranRequest oran_request = 2;
+    messaging.SasRequest sas_request = 3;
+  }
+}
+
+message ResponseMsg {
+  // Keep retired tower management fields unavailable for reuse.
+  reserved 2, 5, 6;
+
+  oneof content {
+    ResponseError response_error = 1;
+    messaging.OranResponse oran_response = 3;
+    messaging.SasResponse sas_response = 4;
+  }
+}
+
+message ConnectionCommMsg {
+    string message_id = 1;
+    oneof content {
+    OpenConnection open_connection = 2;
+    GetPendingRequest get_pending_request = 3;
+    CloseConnection close_connection = 4;
+    RoutingMsg routing_message = 5;
+  }
+}
+
+// Connection management events
+// Empty message for opening a connection
+message OpenConnection {
+}
+
+// Message to have the server send a pending request
+message GetPendingRequest {
+}
+
+// Empty message for closing a connection
+message CloseConnection {
+}
+
+message ResponseError {
+  string error_message = 1;
+}

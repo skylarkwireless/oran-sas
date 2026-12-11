@@ -1,0 +1,482 @@
+// SAS (Spectrum Access System) Message Definitions
+// Provides message types for CBSD registration, CPI signing, spectrum management,
+// lifecycle management, and monitoring via the RoutingMsg pattern.
+//
+// Most SAS commands are fleet-oriented (no per-device serial needed).
+// Only the CPI registration workflow commands pass identifiers in their params.
+
+syntax = "proto3";
+
+package messaging;
+
+// ============================================================================
+// SAS Command Enum
+// ============================================================================
+
+// Commands grouped by function with numeric gaps for extensibility:
+//   0–9:   Monitoring / state queries (fleet-wide, no params)
+//   10–19: Lifecycle actions (some need params)
+//   20–29: Configuration commands
+//   30–39: Registration / CPI workflow (need params)
+enum SasCommand {
+  GET_CBSD_STATES              = 0;
+  GET_CBSD_STATE_TABLE         = 1;
+  GET_CBSD_SPECTRUM            = 2;
+  LIST_CBSDS                   = 3;
+  GET_PRIORITY_FREQUENCIES     = 5;
+
+  START                        = 10;
+  RESET                        = 11;
+  AUTHENTICATE                 = 12;
+  REGISTER                     = 13;
+  SPECTRUM_INQUIRY             = 14;
+  GRANT                        = 15;
+  HEARTBEAT                    = 16;
+  RELINQUISH                   = 17;
+  DEREGISTER                   = 18;
+  GET_GRANT                    = 19;
+
+  SET_CBSD_TEST_MODE           = 20;
+  SET_SECTORS                  = 21;
+  SET_PRIORITY_FREQUENCIES     = 23;
+
+  GET_CBSDS                    = 30;
+  GET_CBSD_REGISTRATIONS       = 31;
+  SET_CBSD_REGISTRATIONS       = 32;
+}
+
+// ============================================================================
+// Request / Response / Error Wrappers
+// ============================================================================
+
+message SasRequest {
+  SasCommand command = 1;
+
+  // Parameters for commands that need them (most commands have no params)
+  // Field numbers match SasCommand enum values for consistency
+  oneof params {
+    // Lifecycle (10–19)
+    SasStartParams                 start_params                 = 10;
+    SasRegisterParams              register_params              = 11;
+    SasSpectrumInquiryParams       spectrum_inquiry_params      = 12;
+    SasHeartbeatParams             heartbeat_params             = 13;
+    SasRelinquishParams            relinquish_params            = 14;
+    SasDeregisterParams            deregister_params            = 15;
+    SasGetGrantParams              get_grant_params             = 16;
+
+    // Configuration (20–29)
+    SasSetSectorsParams            set_sectors_params           = 20;
+    SasSetPriorityFrequenciesParams set_priority_frequencies_params = 21;
+    SasGetPriorityFrequenciesParams get_priority_frequencies_params = 22;
+
+    // Registration / CPI workflow (30–39)
+    SasGetCBSDsParams              get_cbsds_params             = 30;
+    SasGetCBSDRegistrationsParams  get_cbsd_registrations_params = 31;
+    SetCBSDRegistrationsRequest    set_cbsd_registrations_params = 32;
+  }
+}
+
+message SasResponse {
+  SasRequest request = 1; // Echo back original request
+  bool success = 2;
+  optional string error_message = 3;
+
+  // Field numbers mirror SasCommand enum groupings
+  oneof result {
+    // Monitoring (0–9)
+    CBSDStatesResponse             cbsd_states              = 10;
+    CBSDStateTableResponse         cbsd_state_table         = 11;
+    CBSDSpectrumResponse           cbsd_spectrum            = 12;
+    ListCBSDsResponse              list_cbsds               = 13;
+    PriorityFrequenciesResponse    priority_frequencies     = 14;
+
+    // Lifecycle (10–19)
+    RegisterResponse               register_result          = 20;
+    SasSpectrumInquiryResult       spectrum_inquiry_result   = 21;
+    SasGrantResult                 grant_result             = 22;
+    SasHeartbeatResult             heartbeat_result         = 23;
+    SasRelinquishResult            relinquish_result        = 24;
+    SasDeregisterResult            deregister_result        = 25;
+    GetGrantResponse               get_grant                = 26;
+
+    // Configuration (20–29)
+    SetPriorityFrequenciesResponse set_priority_frequencies  = 30;
+
+    // Registration / CPI workflow (30–39)
+    GetCBSDsResponse               get_cbsds                = 40;
+    GetCBSDRegistrationsResponse   get_cbsd_registrations   = 41;
+    SetCBSDRegistrationsResponse   set_cbsd_registrations   = 42;
+  }
+}
+
+message SasError {
+  string error_message = 1;
+}
+
+// ============================================================================
+// Command Parameter Messages
+// ============================================================================
+
+message SasStartParams {
+  bool is_domainproxy = 1;
+}
+
+message SasRegisterParams {
+  bool ues_only = 1;
+}
+
+message SasSpectrumInquiryParams {
+  bool proceed_to_grant_request = 1;
+  bool ues_only = 2;
+  optional string serial_number = 3;
+}
+
+message SasHeartbeatParams {
+  bool force = 1;
+}
+
+message SasRelinquishParams {
+  repeated string identifiers = 1;
+}
+
+message SasDeregisterParams {
+  repeated string identifiers = 1;
+}
+
+message SasSetSectorsParams {
+  map<string, DeviceList> sector_map = 1;
+}
+
+// Parameters for setting preferred, mandatory, and blacklisted frequency ranges.
+// preferred_frequencies: operator-preferred channels (best-effort).
+// mandatory_frequencies: required channels that must be honored.
+// blacklisted_frequencies: channels the domain proxy must never request a
+//   grant on. This is a local exclusion; it is not sent to the SAS.
+message SasSetPriorityFrequenciesParams {
+  repeated FrequencyRange preferred_frequencies = 1;
+  repeated FrequencyRange mandatory_frequencies = 2;
+  optional string serial_number = 3;
+  repeated FrequencyRange blacklisted_frequencies = 4;
+}
+
+// Parameters for querying the current priority frequency configuration.
+message SasGetPriorityFrequenciesParams {
+  string serial_number = 1;
+}
+
+// Response after setting priority frequency configuration.
+// Echoes back the priorities that were set, with status.
+message SetPriorityFrequenciesResponse {
+  SasSetPriorityFrequenciesParams priorities = 1;
+  bool success = 2;
+  string message = 3;
+  optional string serial_number = 4;
+}
+
+message SasGetCBSDsParams {
+  repeated string identifiers = 1;
+}
+
+message SasGetCBSDRegistrationsParams {
+  repeated string serial_numbers = 1;
+}
+
+message SasGetGrantParams {
+  optional string serial_number = 1;
+}
+
+// ============================================================================
+// Common Enums (from SAS/CBRS specification)
+// ============================================================================
+
+// Radio technology for air interface (per WinnForum CBRS specification)
+enum RadioTechnology {
+  RADIO_TECHNOLOGY_UNSPECIFIED = 0;
+  RADIO_TECHNOLOGY_FAROS = 1; // Skylark Air Interface
+  RADIO_TECHNOLOGY_E_UTRA = 2; // LTE (per WinnForum SAS-CBSD protocol)
+  RADIO_TECHNOLOGY_NR = 3; // 5G New Radio (per WinnForum SAS-CBSD protocol)
+}
+
+// CBSD Category per FCC Part 96 regulations
+enum CbsdCategory {
+  CBSD_CATEGORY_UNSPECIFIED = 0;
+  CBSD_CATEGORY_A = 1; // Lower power, simplified installation requirements
+  CBSD_CATEGORY_B = 2; // Higher power, requires CPI installation
+}
+
+// Height reference type for antenna installation
+enum HeightType {
+  HEIGHT_TYPE_UNSPECIFIED = 0;
+  HEIGHT_TYPE_AGL = 1; // Above Ground Level
+  HEIGHT_TYPE_AMSL = 2; // Above Mean Sea Level
+}
+
+// Measurement capability for the CBSD (per SAS-CBSD protocol)
+enum MeasCapability {
+  MEAS_CAPABILITY_UNSPECIFIED = 0;
+  MEAS_CAPABILITY_RECEIVED_POWER_WITHOUT_GRANT = 1;
+  MEAS_CAPABILITY_RECEIVED_POWER_WITH_GRANT = 2;
+}
+
+// Group type for interference coordination
+enum GroupType {
+  GROUP_TYPE_UNSPECIFIED = 0;
+  GROUP_TYPE_INTERFERENCE_COORDINATION = 1;
+}
+
+// CBSD state enumeration matching the SAS automation workflow
+enum CbsdState {
+  CBSD_STATE_UNSPECIFIED = 0;
+  CBSD_STATE_UNREGISTERED = 1;
+  CBSD_STATE_SIGNED = 2;
+  CBSD_STATE_REGISTERED = 3;
+  CBSD_STATE_SPECTRUM_INQUIRED = 4;
+  CBSD_STATE_GRANTED = 5;
+  CBSD_STATE_AUTHORIZED = 6;
+  CBSD_STATE_DEREGISTERING = 7;
+  CBSD_STATE_RELINQUISHING = 8;
+  CBSD_STATE_STOPPED = 9;
+}
+
+// ============================================================================
+// Domain Objects (CBSD Registration & CPI Workflow)
+// ============================================================================
+
+// Air interface specification for the CBSD
+message AirInterface {
+  RadioTechnology radio_technology = 1;
+}
+
+// Installation parameters provided by the Certified Professional Installer (CPI).
+// Required for Category B CBSDs per FCC Part 96 regulations.
+message InstallationParam {
+  double latitude = 1;
+  double longitude = 2;
+  double height = 3;
+  HeightType height_type = 4;
+  bool indoor_deployment = 5;
+  double antenna_azimuth = 6;
+  double antenna_downtilt = 7;
+  double antenna_beamwidth = 8;
+  double antenna_gain = 9;
+}
+
+// Grouping parameter for interference coordination between CBSDs
+message GroupingParam {
+  string group_id = 1;
+  GroupType group_type = 2;
+}
+
+// Complete CBSD registration information required for SAS registration
+message CBSDRegistration {
+  string cbsd_serial_number = 1;
+  string user_id = 2;
+  string fcc_id = 3;
+  AirInterface air_interface = 4;
+  CbsdCategory cbsd_category = 5;
+  string call_sign = 6;
+  repeated MeasCapability meas_capability = 7;
+  InstallationParam installation_param = 8;
+  repeated GroupingParam grouping_param = 9;
+}
+
+// Registration with CPI signed data
+message CBSDRegistrationWithSignedData {
+  CBSDRegistration registration = 1;
+  string cpi_signed_data = 2;
+}
+
+// ============================================================================
+// CPI Workflow Request/Response Messages
+// ============================================================================
+
+// A single registration entry: the registration data plus optional signature.
+// If cpi_signature_data is present, the CBSD is CPI-signed.
+message CBSDRegistrationEntry {
+  CBSDRegistration registration = 1;
+  optional string cpi_signature_data = 2;
+}
+
+message SetCBSDRegistrationsRequest {
+  repeated CBSDRegistrationEntry registrations = 1;
+}
+
+message SetCBSDRegistrationsResponse {
+  repeated CBSDRegistrationEntry registrations = 1;
+  bool success = 2;
+  string message = 3;
+}
+
+message GetCBSDRegistrationsResponse {
+  repeated CBSDRegistrationWithSignedData registrations = 1;
+}
+
+// ============================================================================
+// Frequency & Spectrum Messages
+// ============================================================================
+
+message FrequencyRange {
+  optional double low_frequency = 1;
+  optional double high_frequency = 2;
+}
+
+// Available channel from spectrum inquiry
+message AvailableChannel {
+  int64 frequency_hz = 1;
+  int64 bandwidth_hz = 2;
+  float max_eirp_dbm = 3;
+}
+
+// ============================================================================
+// Monitoring Response Messages
+// ============================================================================
+
+message CBSDState {
+  string serial = 1;
+  string handle = 2;
+  string state = 3;
+}
+
+message CBSDStatesResponse {
+  repeated CBSDState cbsd_states = 1;
+}
+
+message CBSDStateTableResponse {
+  repeated StringList rows = 1;
+}
+
+message StringList {
+  repeated string values = 1;
+}
+
+message CBSDSpectrum {
+  string serial = 1;
+  FrequencyRange frequency_range = 2;
+  optional double max_eirp = 3;
+  string state = 4;
+}
+
+message CBSDSpectrumResponse {
+  repeated CBSDSpectrum cbsd_spectrums = 1;
+}
+
+message CBSDListItem {
+  string serial = 1;
+  bool discovered = 2;
+}
+
+message ListCBSDsResponse {
+  repeated CBSDListItem cbsds = 1;
+}
+
+// Response containing the current priority frequency configuration.
+// Returns both preferred and mandatory frequency ranges previously set via SET_PRIORITY_FREQUENCIES.
+// available_frequencies reports the last-known available (non-blocked) spectrum
+// from the most recent spectrum inquiry for this CBSD. Empty if no inquiry has
+// run yet. It is informational only and is never set via SET_PRIORITY_FREQUENCIES.
+message PriorityFrequenciesResponse {
+  repeated FrequencyRange preferred_frequencies = 1;
+  repeated FrequencyRange mandatory_frequencies = 2;
+  repeated FrequencyRange blacklisted_frequencies = 3;
+  repeated FrequencyRange available_frequencies = 4;
+}
+
+// ============================================================================
+// Lifecycle Result Messages
+// ============================================================================
+
+message CBSDRegistrationResult {
+  string cbsd_id = 1;
+  string cbsd_state = 2;
+  string serial = 3;
+}
+
+message RegisterResponse {
+  repeated CBSDRegistrationResult results = 1;
+}
+
+message AvailableSpectrumResponse {
+  repeated FrequencyRange frequency_ranges = 1;
+}
+
+message CBSDSpectrumAssignment {
+  double low_frequency = 1;
+  double high_frequency = 2;
+  string cbsd_state = 3;
+}
+
+message AssignedSpectrumResponse {
+  repeated CBSDSpectrumAssignment assignments = 1;
+}
+
+message GrantResult {
+  optional string grant_id = 1;
+  optional string grant_expire_time = 2;
+  optional int32 heartbeat_interval = 3;
+  string cbsd_state = 4;
+}
+
+// ============================================================================
+// Fleet Response Wrappers
+// ============================================================================
+
+message SasSpectrumInquiryResult {
+  oneof result {
+    AvailableSpectrumResponse available_spectrum = 1;
+    AssignedSpectrumResponse assigned_spectrum = 2;
+  }
+}
+
+message SasGrantResult {
+  repeated GrantResult results = 1;
+}
+
+// GrantResponse per WINNF-TS-0016-V1.2.7
+message GetGrantResult {
+  string cbsd_id = 1;
+  string grant_id = 2;
+  string grant_expire_time = 3;
+  int32 heartbeat_interval = 4;
+  repeated string meas_report_config = 5;
+  string channel_type = 6;
+}
+
+message GetGrantResponse {
+  repeated GetGrantResult results = 1;
+}
+
+message SasHeartbeatResult {
+  repeated string cbsd_states = 1;
+}
+
+message SasRelinquishResult {
+  repeated string cbsd_states = 1;
+}
+
+message SasDeregisterResult {
+  repeated string cbsd_states = 1;
+}
+
+// ============================================================================
+// CBSD Details (typed replacement for google.protobuf.Struct)
+// ============================================================================
+
+message CBSDDetails {
+  string serial_number = 1;
+  string state = 2;
+  string user_id = 3;
+  string fcc_id = 4;
+  bool cpi_certified = 5;
+}
+
+message GetCBSDsResponse {
+  repeated CBSDDetails cbsds = 1;
+}
+
+// ============================================================================
+// Helper Messages
+// ============================================================================
+
+message DeviceList {
+  repeated string devices = 1;
+}

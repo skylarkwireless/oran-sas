@@ -1,0 +1,29 @@
+:root {
+    color-scheme: dark;
+}
+
+/* 
+[data-md-color-scheme="default"] {
+    --md-primary-fg-color:        #0f323d;
+    --md-primary-fg-color--light: #0f323d;
+    --md-primary-fg-color--dark:  #0f323d;
+} */
+
+[data-md-color-scheme="slate"] {
+    --md-primary-fg-color: #0f323d;
+    --md-primary-fg-color--light: #0f323d;
+    --md-primary-fg-color--dark: #0f323d;
+
+    /* --md-default-fg-color: #5cc6cb; */
+    --md-typeset-a-color: #5cc6cb;
+    --md-accent-fg-color: #5cc6cb;
+}
+
+/* Styling for anchor link headers */
+.toclink {
+    color: unset !important;
+}
+
+.toclink:hover {
+    color: var(--md-accent-fg-color) !important;
+}

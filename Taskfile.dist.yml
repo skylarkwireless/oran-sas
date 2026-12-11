@@ -1,0 +1,157 @@
+version: "3"
+
+env:
+  USERID:
+    sh: id -u
+  GRPCADDRESS: "[::]:50053"
+
+tasks:
+  help:
+    desc: Show available tasks
+    cmds:
+      - task --list-all
+
+  # Development Environment Setup
+  uv:setup:
+    desc: Install uv package manager
+    cmds:
+      - python3 -m pip show uv >/dev/null 2>&1 || python3 -m pip install -U "uv>=0.5.4"
+
+  test:unit:
+    desc: Run unit tests without hardware or the WinnForum server
+    cmds:
+      - task: proto
+      - uv run --locked --group test pytest --noconftest tests/unit tests/test_spectrum_inquiry.py --junitxml=test-report.xml
+
+  package:ci:
+    desc: Build distributions and load all installed console scripts
+    cmds:
+      - rm -rf dist
+      - uv build
+      - uv venv .venv-build --clear
+      - defer: rm -rf .venv-build
+      - uv pip install --python .venv-build/bin/python dist/*.whl
+      - |
+        .venv-build/bin/python -I - <<'PYTHON'
+        from importlib.metadata import distribution
+
+        # The installed wheel must expose callable targets for each command.
+        scripts = distribution("oran-sas").entry_points.select(group="console_scripts")
+        required = {"sas-certs", "sas-cli", "sas-server", "sas-sign-cbsds"}
+        assert required <= scripts.names, required - scripts.names
+        for script in scripts:
+            print(f"Loading {script.name}", flush=True)
+            assert callable(script.load()), script.value
+        PYTHON
+
+  # Application Services (Docker by default)
+  cli:docker:
+    desc: Start SAS CLI interactively (Docker)
+    cmds:
+      - docker compose run --rm sas-cli uv run --no-sync sas-cli {{.CLI_ARGS}}
+
+  server:docker:v3:
+    desc: Start SAS server (Docker, V3/O-RAN)
+    cmds:
+      - docker compose up -d sas-server-v3
+
+  cli:docker:bash:
+    desc: Open bash terminal in SAS CLI container
+    cmds:
+      - docker compose run --rm sas-cli bash
+
+  server:docker:bash:
+    desc: Open bash terminal in SAS server container
+    cmds:
+      - docker compose exec sas-server-v3 bash
+
+  server:docker:sim:v3:
+    desc: Start SAS server in V3 simulation mode (Docker)
+    cmds:
+      - docker compose up -d sas-server-sim-v3
+
+  logs:docker:
+    desc: Watch SAS server Docker logs
+    cmds:
+      - docker compose logs -f sas-server-v3
+
+  # Development Services (hot reload with mounted source)
+  cli:dev:docker:
+    desc: Start SAS CLI in development mode (hot reload)
+    deps: [proto]
+    cmds:
+      - docker compose --profile dev run --rm sas-cli-dev
+
+  server:dev:docker:
+    desc: Start SAS server in development mode (hot reload)
+    deps: [proto]
+    cmds:
+      - docker compose --profile dev up sas-server-dev
+
+  logs:dev:docker:
+    desc: Watch SAS server development Docker logs
+    cmds:
+      - docker compose logs -f sas-server-dev
+
+  # Local/native execution
+  cli:
+    desc: Start SAS CLI (local/native)
+    cmds:
+      - "uv run sas-cli {{.CLI_ARGS}}"
+
+  server:v3:
+    desc: Start SAS server (local/native, V3/O-RAN)
+    cmds:
+      - "uv run sas-server --hw-version v3"
+
+  sim-config:v3:
+    desc: Start SAS server in simulation mode (no hardware, V3/O-RAN)
+    cmds:
+      - "uv run sas-server --hw-version v3sim --sim-config {{.CLI_ARGS | default \"config/device_sim_v3.yaml\"}}"
+
+  # Docker build and registry
+  app:build:
+    desc: Build ORAN SAS image
+    cmds:
+      - docker compose build --no-cache
+
+  # create sas_config.yaml
+  config:
+    desc: Generate sas_config.yaml at /home/user and set group permissions.
+    cmds:
+      - ./scripts/generate_config.sh
+      - chmod 664 ~/sas_config.yaml
+
+  docker:up:
+    desc: Start services with docker-compose
+    cmds:
+      - docker compose up
+
+  docker:down:
+    desc: Stop docker-compose services
+    cmds:
+      - docker compose down
+
+  proto:
+      desc: Generate python protobuf bindings
+      cmds:
+        - uv run --locked sh scripts/generate_bindings.sh --mypy_out=src/oran_sas/gen --mypy_grpc_out=src/oran_sas/gen
+        - echo "Generated gRPC Python files in src/oran_sas/gen/"
+
+  lint:type-check:ci:
+    desc: Run advisory type checks with JSON and text artifacts
+    cmds:
+      - task: proto
+      # Keep first-run Node installation output out of the JSON artifact.
+      - uv run pyright --version
+      - cmd: uv run pyright --outputjson > pyright-report.json && echo "Pyright report saved to pyright-report.json"
+        ignore_error: true
+      - cmd: uv run ty check --output-format full > ty-report.txt
+        ignore_error: true
+
+  lint:type-check:
+    desc: Run pyright and ty type checkers (output to JSON files)
+    cmds:
+      - cmd: uv run pyright
+      - cmd: uv run ty check
+        ignore_error: true

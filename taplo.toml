@@ -1,0 +1,61 @@
+[formatting]
+# Use 2 spaces for indentation (more readable than 4 for nested tables)
+indent_string = "  "
+
+# Put arrays on multiple lines for better readability
+array_auto_expand = true
+
+# Threshold for when arrays should be collapsed to single line
+array_auto_collapse = false
+
+# Trailing comma in arrays (helps with diffs)
+array_trailing_comma = true
+
+# Inline table expansion threshold
+inline_table_expand = true
+
+# Keep keys aligned for better readability
+align_entries = true
+
+# Align consecutive comments
+align_comments = true
+
+# Compact arrays when they're simple enough
+compact_arrays = false
+
+# Compact inline tables for simple key-value pairs
+compact_inline_tables = false
+
+# Number of blank lines allowed between items
+allowed_blank_lines = 1
+
+# Add trailing newline to files
+trailing_newline = true
+
+# Reorder keys alphabetically (optional - depends on preference)
+reorder_keys = false
+
+# Column width for wrapping (0 = no wrapping)
+column_width = 0
+
+# Indent multiline strings
+indent_tables = false
+
+# Preserve quotes style from original
+# Options: "preserve", "prefer_single", "prefer_double"
+quote_style = "preserve"
+
+[schema]
+# Enable schema validation
+enabled = true
+path    = "https://json.schemastore.org/pyproject.json"
+
+[[rule]]
+# Configuration for pyproject.toml files
+include = [
+  "**/pyproject.toml",
+]
+
+[rule.formatting]
+indent_string = "    " # Python community prefers 4 spaces
+reorder_keys  = false  # Preserve section order in pyproject.toml

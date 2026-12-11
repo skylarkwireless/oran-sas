@@ -1,0 +1,16 @@
+.git
+.docker
+.azure
+.venv*
+.uv-cache
+.cache
+.task
+common-tasks
+tests
+secrets
+dist
+public
+**/__pycache__
+**/*.pyc
+
+src/oran_sas/gen

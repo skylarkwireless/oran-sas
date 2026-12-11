@@ -1,0 +1,13 @@
+sas_endpoint:
+  host: sas.example.org
+  port: 443
+
+certificates:
+  client_cert: ~/certs/client-chain.pem
+  client_key: ~/certs/client.key
+  server_cert: ~/certs/provider-ca.pem
+  crl_file: ~/certs/provider.crl.pem
+  # Used only by the gRPC server and CLI in --secure mode.
+  grpc_server_cert: ~/certs/grpc-server.pem
+  server_key: ~/certs/grpc-server.key
+  grpc_ca: ~/certs/grpc-ca.pem

@@ -1,0 +1,140 @@
+site_name: O-RAN SAS Manager
+repo_url: https://github.com/skylarkwireless/oran-sas
+repo_name: oran-sas
+theme:
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.indexes
+    - navigation.instant
+    - navigation.instant.prefetch
+    - navigation.instant.preview
+    - navigation.path
+    - navigation.footer
+    - toc.follow
+    - navigation.sections
+    - content.code.copy
+
+  name: material
+  palette:
+    scheme: slate
+    primary: custom
+    accent: custom
+plugins:
+  - search
+  - typeset
+  - autorefs:
+      resolve_closest: true
+  - mkdocstrings:
+      enabled: true
+      default_handler: python
+      handlers:
+        python:
+          inventories:
+            - url: https://docs.python.org/3/objects.inv
+              domains: [std, py]
+            - https://typing-extensions.readthedocs.io/en/latest/objects.inv
+          paths: [src, scripts, .]
+          options:
+            docstring_style: sphinx
+            docstring_section_style: list
+            extensions:
+              - griffe_inherited_docstrings
+            heading_level: 2
+            inherited_members: true
+            merge_init_into_class: true
+            parameter_headings: true
+            separate_signature: true
+            show_bases: false
+            show_inheritance_diagram: true
+            show_root_heading: true
+            show_root_full_path: false
+            show_source: false
+            show_signature_annotations: true
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+            signature_crossrefs: true
+            summary: true
+  - git-revision-date-localized:
+      type: date
+  - git-authors
+
+markdown_extensions:
+  - def_list
+  - tables
+  - pymdownx.magiclink:
+      normalize_issue_symbols: false
+      repo_url_shorthand: true
+      repo_url_shortener: true
+      hide_protocol: true
+  - toc:
+      permalink: true
+      anchorlink: true
+      # anchorlink_class: "toclink"
+  - pymdownx.snippets:
+      check_paths: true
+      base_path: !relative $docs_dir
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed
+  - attr_list
+  - pymdownx.blocks.tab:
+      alternate_style: true
+  - pymdownx.blocks.caption
+  - pymdownx.blocks.definition
+  - pymdownx.blocks.admonition
+  - pymdownx.blocks.details
+
+extra_css:
+  - stylesheets/extra.css
+
+use_directory_urls: true
+
+nav:
+  - Home: index.md
+  - First steps: getting-started/first-steps.md
+  - Guides:
+      - Overview: guides/index.md
+      - Codebase Architecture: guides/architecture.md
+      - Multi-Step Registration: guides/multi_reg.md
+  - API Reference:
+      - Overview: api/index.md
+      - Entry Points: api/entrypoints.md
+      - Server:
+          - Overview: api/server/index.md
+          - sas_handler: api/server/sas_handler.md
+          - grpc_handler: api/server/grpc_handler.md
+          - messages: api/server/messages.md
+          - sas_client: api/server/sas_client.md
+          - utils: api/server/utils.md
+          - config_manager: api/server/config_manager.md
+          - hardware: api/server/hardware.md
+      - CLI:
+          - Overview: api/cli/index.md
+          - grpc_client: api/cli/grpc_client.md
+      - Scripts:
+          - Overview: api/scripts/index.md
+          - certs: api/scripts/certs.md
+          - sign_cbsds: api/scripts/sign_cbsds.md
+  - Scripts:
+      - sas-certs: scripts/sas-certs.md
+      - sas-sign-cbsds: scripts/sas-sign-cbsds.md
+  - Testing:
+      - WinnForum Test Harness: testing/winnforum.md
+      - How to Run: testing/running.md
+      - Testing Architecture: testing/test_arch.md
+  - Simulation:
+      - Guide: sim/guide.md
+  - Data Files:
+      - SAS Config: data_files/config.md

@@ -1,0 +1,69 @@
+x-runtime: &runtime
+  build:
+    context: .
+    target: base
+  image: ${CI_REGISTRY_IMAGE:-oran-sas}:${IMAGE_TAG:-latest}
+  network_mode: host
+  environment:
+    PYTHONUNBUFFERED: "1"
+    GRPCADDRESS: "${GRPCADDRESS:-[::]:50053}"
+
+services:
+  sas-server-sim-v3:
+    <<: *runtime
+    command: ["sas-server", "--config", "/space/builder/state/sas_config.yaml", "--hw-version", "v3sim", "--sim-config", "config/device_sim_v3.yaml"]
+    volumes:
+      - sas_data:/space/builder/state
+    restart: unless-stopped
+
+  sas-server-v3:
+    <<: *runtime
+    profiles: [live]
+    command: ["sas-server", "--config", "/space/builder/state/sas_config.yaml", "--hw-version", "v3"]
+    volumes:
+      - sas_live_data:/space/builder/state
+      - "${HOME}/sas_config.yaml:/space/builder/state/sas_config.yaml:rw"
+      - "${HOME}/certs:/space/builder/certs:ro"
+    restart: unless-stopped
+
+  sas-cli:
+    <<: *runtime
+    profiles: [cli]
+    command: ["sas-cli"]
+    stdin_open: true
+    tty: true
+
+  sas-server-dev:
+    profiles: [dev]
+    build: &dev-build
+      context: .
+      target: local
+      args:
+        NEWUSER: ${USER}
+        USERID: ${USERID:-1000}
+    image: oran-sas-dev:local
+    command: ["sas-server"]
+    network_mode: host
+    environment: &dev-env
+      PYTHONUNBUFFERED: "1"
+      GRPCADDRESS: "${GRPCADDRESS:-[::]:50053}"
+      PYTHONPATH: /home/${USER}/oran-sas/src
+    volumes: &dev-volumes
+      - "./src:/home/${USER}/oran-sas/src"
+      - "${HOME}/sas_config.yaml:/home/${USER}/sas_config.yaml"
+      - "${HOME}/certs:/home/${USER}/certs:ro"
+
+  sas-cli-dev:
+    profiles: [dev]
+    build: *dev-build
+    image: oran-sas-dev:local
+    command: ["sas-cli"]
+    network_mode: host
+    environment: *dev-env
+    volumes: *dev-volumes
+    stdin_open: true
+    tty: true
+
+volumes:
+  sas_data:
+  sas_live_data:

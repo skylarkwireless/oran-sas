@@ -1,0 +1,186 @@
+[build-system]
+requires = [
+    "grpcio-tools==1.76.0",
+    "uv_build>=0.8.19,<0.9.0",
+]
+build-backend = "build_backend"
+backend-path = ["scripts"]
+
+[project]
+license = "BSD-3-Clause-Open-MPI"
+license-files = ["LICENSE", "CONTRIBUTORS.md"]
+authors = [
+    { name = "Skylark Wireless", email = "support@skylarkwireless.com" },
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+]
+dependencies = [
+    "cmd2==4.2.0",
+    "cryptography==46.0.3",
+    "grpcio>=1.76.0",
+    "protobuf>=6.31.1,<7",
+    "httpx==0.28.1",
+    "pydantic>=2.0.0",
+    "pyjwt==1.7.1",
+    "pyyaml>=6.0.0",
+    "requests == 2.28.1",
+    "ruamel.yaml>=0.19.1",
+    "sqlitedict>=2.1.0",
+    "structlog>=25.5.0",
+    "uvloop>=0.22.1",
+    "rich"
+]
+description = "A Domain Proxy SAS Manager"
+name = "oran-sas"
+version = "1.0.0"
+requires-python = ">=3.12,<3.15"
+
+[project.readme]
+content-type = "text/markdown"
+file         = "README.md"
+
+[project.urls]
+Homepage = "https://github.com/skylarkwireless/oran-sas"
+bugs     = "https://github.com/skylarkwireless/oran-sas/issues"
+
+[project.scripts]
+sas-certs        = "oran_sas.scripts.certs:main"
+sas-cli          = "oran_sas.start_grpc_cli:main"
+sas-server       = "oran_sas.start_grpc_server:main"
+sas-sign-cbsds   = "oran_sas.scripts.sign_cbsds:main"
+
+# Dev dependencies
+[dependency-groups]
+dev = [
+    "grpcio-tools==1.76.0",
+    "mypy-protobuf>=5.0.0",
+    "pre-commit==3.5.0",
+    "pyright[nodejs]>=1.1.4",
+    "ruff==0.16.9",
+    "ty", # Always use latest alpha version
+]
+docs = [
+    "griffe-inherited-docstrings>=1.0.1",
+    "markdown-callouts>=0.4.0",
+    "mkdocs-autorefs>=1.2.0",
+    "mkdocs-git-authors-plugin>=0.9.4",
+    "mkdocs-git-revision-date-localized-plugin>=1.4.5",
+    "mkdocs-material",
+    "mkdocs-material-extensions>=1.3.1",
+    "mkdocstrings-python>=1.11.1",
+    "pymdown-extensions>=10.13",
+]
+test = [
+    "coverage>=7.0",
+    "pexpect==4.9.0",
+    "pytest-xdist>=3.6.1",
+    "pytest>=8.4.0",
+]
+
+[tool.uv]
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "scripts/build_backend.py" },
+    { file = "scripts/generate_bindings.sh" },
+    { file = "src/oran_sas/proto/*.proto" },
+    { git = { commit = true, tags = true } },
+]
+link-mode = "symlink"
+native-tls = true
+
+[tool.uv.build-backend]
+source-include = ["scripts/build_backend.py", "scripts/generate_bindings.sh"]
+
+[tool.ruff]
+# Same as Black.
+indent-width = 4
+
+fix = true
+
+target-version = "py312"
+# Preserve the Python-only scope when upgrading Ruff.
+include = ["*.py", "*.pyi", "*.ipynb", "**/pyproject.toml"]
+
+extend-exclude = [
+    "__init__.py",
+    "misc",
+    "src/oran_sas/gen",
+]
+
+[tool.ruff.lint]
+# Keep the pre-0.16 rules; adopting the expanded defaults is a separate cleanup.
+select = ["E4", "E7", "E9", "F", "I"]
+ignore = [
+    "E722", # bare-except
+    "E731", # TODO: TEMPORARY
+    "F401", # TODO: TEMPORARY
+]
+
+# Allow fix for all enabled rules (when `--fix`) is provided.
+fixable = [
+    "ALL",
+]
+unfixable = [
+]
+
+[tool.ruff.lint.isort]
+# Generated protobuf modules may not exist yet in a clean lint checkout.
+known-first-party = ["oran_sas"]
+
+[tool.ruff.lint.per-file-ignores]
+"start_cli.py" = [
+    "F401",
+] # unused-import
+
+[tool.ruff.format]
+# Like Black, use double quotes for strings.
+quote-style = "double"
+
+# Like Black, indent with spaces, rather than tabs.
+indent-style = "space"
+
+# Like Black, respect magic trailing commas.
+skip-magic-trailing-comma = false
+
+# Like Black, automatically detect the appropriate line ending.
+line-ending = "auto"
+
+# Enable auto-formatting of code examples in docstrings. Markdown,
+# reStructuredText code/literal blocks and doctests are all supported.
+#
+# This is currently disabled by default, but it is planned for this
+# to be opt-out in the future.
+docstring-code-format = true
+
+# Set the line length limit used when formatting code snippets in
+# docstrings.
+#
+# This only has an effect when the `docstring-code-format` setting is
+# enabled.
+docstring-code-line-length = "dynamic"
+
+[tool.pyright]
+# Step 1: Initial Type Checking
+include = ["src"]
+exclude = [
+    "**/__pycache__",
+    ".venv",
+    "tests/",
+    "src/oran_sas/gen",  # Generated protobuf code
+]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.12"
+pythonPlatform = "Linux"
+
+# Start with minimal diagnostics, gradually enable more
+reportMissingImports = true
+reportMissingTypeStubs = false  # Enable in step 2
+reportUnknownParameterType = false  # Enable in step 3
+reportUntypedFunctionDecorator = false  # Enable in step 3
+
+# Disable noisy diagnostics for initial pass
+reportOptionalSubscript = false
+reportOptionalMemberAccess = false
+reportFunctionMemberAccess = false

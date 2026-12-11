@@ -1,0 +1,265 @@
+// O-RAN Agent Message Definitions
+// Provides message types for O-RU device discovery, hardware inventory,
+// and configuration management via the RoutingMsg pattern.
+
+syntax = "proto3";
+
+package messaging;
+
+// Commands used by the SAS radio adapter. Reserved values belong to the wider agent protocol.
+enum OranCommand {
+  reserved 2 to 5, 8, 9, 12, 14 to 16;
+  reserved "GET_SYNC_STATUS", "GET_MODULE_CAPABILITY", "GET_USER_PLANE_CONFIGURATION",
+           "GET_INTERFACES", "GET_ALARMS", "CONFIGURE_ORU", "GET_ONBOARDING_STATUS",
+           "GET_DEVICE_CAPABILITIES", "GET_CONNECTION_STATUS", "GET_TRANSPORT_PLAN";
+
+  GET_DEVICES = 0;
+  GET_HARDWARE_INFO = 1;
+  GET_RADIO_CONFIG = 6;
+  GET_GNB_CONFIG = 7;
+  SET_RADIO_CONFIG = 10;
+  SET_GNB_CONFIG = 11;
+  GET_TRANSPORT_CONFIG = 13;
+}
+
+message OranRequest {
+  OranCommand command = 1;
+  optional string serial = 2;   // Not needed for GET_DEVICES
+
+  // Configuration payload for SET commands (GET commands leave this unset)
+  oneof config {
+    RadioConfigRequest radio_config = 10;
+    GnbConfigRequest gnb_config    = 11;
+  }
+}
+
+message OranResponse {
+  reserved 12, 13, 18, 19, 23 to 26;
+  reserved "sync_status", "yang_data", "alarms", "onboarding_status",
+           "device_capabilities", "connection_status", "transport_plan", "configure_oru_result";
+
+  OranRequest request = 1; // Echo back original request
+  bool success = 2;
+  optional string error_message = 3;
+  oneof result {
+    DeviceListResponse devices             = 10;
+    HardwareInfoResponse hardware_info     = 11;
+    RadioConfigStatus radio_config_status  = 16;
+    GnbConfigStatus gnb_config_status      = 17;
+
+    TransportConfigResponse transport_config = 22;
+
+    // SET command responses
+    RadioConfigResponse radio_config_result = 20;
+    GnbConfigResponse gnb_config_result     = 21;
+  }
+}
+
+// ============================================================================
+// Common Messages
+// ============================================================================
+
+// Response containing list of discovered device serial numbers
+message DeviceListResponse {
+    repeated string serials = 1; // List of O-RU serial numbers
+}
+
+// Typed response for GET_HARDWARE_INFO (ietf-hardware component)
+message HardwareInfoResponse {
+  Hardware hardware = 1;
+}
+
+message Hardware {
+  HardwareComponent component = 1;
+}
+
+message HardwareComponent {
+  string name         = 1;
+  string class        = 2;
+  string serial_num   = 3;
+  string mfg_name     = 4;
+  string model_name   = 5;
+  string oran_name    = 6;
+  ComponentState state = 7;
+  string software_rev = 8;
+}
+
+message ComponentState {
+  string oper_state = 1;
+}
+
+// ============================================================================
+// Radio Configuration Messages (GET and SET)
+// ============================================================================
+
+// Response for GET_RADIO_CONFIG. Returns current radio parameters.
+message RadioConfigStatus {
+  int64 center_frequency_hz = 1;     // Current center frequency in Hz
+  int64 channel_bandwidth_hz = 2;    // Current channel bandwidth in Hz
+  double tx_eirp_dbm = 3;           // Current TX EIRP in dBm
+  double rx_eirp_dbm = 4;           // Current RX EIRP in dBm
+  bool active = 5;                  // Current active state
+}
+
+// Configuration payload for SET_RADIO_CONFIG command.
+// SONiC requires explicit activate: true alone calls resume_rf(); true with any
+// other supplied field performs full configuration from the gNB baseline with
+// frequency/bandwidth overrides. Gain fields select configuration but are ignored
+// in the payload. False calls only stop_rf() and ignores all other settings.
+// This command does not modify gNB settings or control its services. Callers must
+// stop the gNB before full radio configuration.
+message RadioConfigRequest {
+  optional int64 center_frequency_hz = 1;    // Center frequency in Hz (TX + RX)
+  optional int64 channel_bandwidth_hz = 2;   // Channel bandwidth in Hz (TX + RX)
+  optional double tx_eirp_dbm = 3;           // Accepted but ignored by SONiC
+  optional double rx_eirp_dbm = 4;           // Accepted but ignored by SONiC
+  optional bool activate = 5;               // Required: true = resume/configure, false = stop_rf()
+}
+
+// Response for SET_RADIO_CONFIG. Reports success/failure per parameter.
+// Supplied but ignored parameters report false; omitted parameters remain absent.
+message RadioConfigResponse {
+  optional bool center_frequency_set = 1;
+  optional bool channel_bandwidth_set = 2;
+  optional bool tx_eirp_set = 3;
+  optional bool rx_eirp_set = 4;
+  optional bool activate_set = 5;
+}
+
+// ============================================================================
+// gNB Configuration Messages (GET and SET)
+// ============================================================================
+
+// Response for GET_GNB_CONFIG. Returns the current configuration.
+message GnbConfigStatus {
+  string plmn_mcc        = 1;  // Mobile Country Code (e.g. "001")
+  string plmn_mnc        = 2;  // Mobile Network Code (e.g. "01")
+  string plmn_tac        = 3;  // Tracking Area Code (e.g. "0001")
+  string n2_remote_ip    = 4;  // AMF IP for N2 interface
+  string n3_remote_ip    = 5;  // UPF IP for N3 interface
+  string channel_bw      = 6;  // Channel bandwidth, sets both DL and UL (e.g. "40MHZ")
+  double frequency       = 7;  // Carrier center frequency in MHz
+  uint32 gnb_id          = 8;  // gNB Identifier
+  uint32 gnb_nr_pci      = 9;  // NR Physical Cell ID
+  string active_env_file = 10; // Name of the currently active .env file
+
+  uint32 gnb_nr_pci_0    = 11;
+  uint32 gnb_nr_pci_1    = 12;
+  uint32 gnb_nr_pci_2    = 13;
+  string nr_freq_band    = 14; // "n48" or "n78"
+  string n2_local_ip     = 15;
+  string n3_local_ip     = 16;
+  string n3_gateway      = 17;
+  string n3_netmask      = 18;
+
+  uint32 num_cells       = 19; // Number of cells in the written configuration
+  // Missing settings that prevent the next configuration from being written.
+  repeated string missing_required = 20;
+
+  // One entry per populated cell. Empty before discovery.
+  repeated GnbCellTopology cells = 21;
+
+  // O-RUs configured by this agent since its last restart. A restart clears
+  // this list while preserving radio configuration.
+  repeated string sonic_configured_orus = 22;
+
+  // gNB Identifier bit length. Reports the packaged default until a request
+  // overrides it, so this is never 0 on a rendered deployment.
+  uint32 gnb_id_length   = 23;
+  // Backhaul VLAN. 0 = untagged.
+  uint32 bh_vlan         = 24;
+  // Effective saved carriers, keyed by physical cell (including excluded cells).
+  // Shared RF fields above are empty/zero when selected cells disagree.
+  repeated GnbCellCarrier cell_carriers = 25;
+}
+
+// Partial carrier settings for one 1-based physical cell. Units and formats
+// match the shared GnbConfigRequest fields. Omitted fields retain saved values.
+message GnbCellCarrier {
+  uint32 cell_index = 1;
+  optional double frequency = 2; // Center frequency in MHz
+  optional string channel_bw = 3; // e.g. "20MHZ"
+  optional string nr_freq_band = 4; // "n48" or "n78"
+}
+
+// A discovered fronthaul cell, identified by its physical port.
+message GnbCellTopology {
+  uint32 cell_index   = 1; // 1-based physical port, or discovery index + 1 if unknown
+  string fronthaul_if = 2; // Fronthaul interface name
+  string du_mac       = 3; // DU fronthaul MAC address
+  uint32 vlan_id      = 4; // 0 when the VF is untagged
+  string oru_mac      = 5; // O-RU MAC address
+  string oru_vf_pci   = 6; // PCI address of the fronthaul VF
+  optional uint32 nr_pci = 7; // Effective saved NR PCI, absent if unconfigured
+  // Whether the saved gNB configuration selects this cell.
+  optional bool active = 8;
+}
+
+// Request payload for SET_GNB_CONFIG. Only set fields will be overridden.
+//
+// With restart_services unset or false, only the configuration files change.
+// With restart_services true, the operation is synchronous. The gNB must be
+// stopped while selected O-RUs are reconfigured. Reconfiguring a radio while
+// the gNB is running can lock the radio and require a power cycle.
+// A failure is reported to the caller and written configuration is retained.
+// The gNB stays stopped if O-RU configuration fails. PTP remains running.
+message GnbConfigRequest {
+  optional string plmn_mcc        = 1;
+  optional string plmn_mnc        = 2;
+  optional string plmn_tac        = 3;
+  optional string n2_remote_ip    = 4;  // AMF IP for N2
+  optional string n3_remote_ip    = 5;  // UPF IP for N3
+  optional string channel_bw      = 6;  // e.g. "20MHZ", "40MHZ", "100MHZ"
+  optional double frequency       = 7;  // Carrier center frequency in MHz
+  optional uint32 gnb_id          = 8;  // gNB Identifier
+  optional uint32 gnb_nr_pci      = 9;  // Base NR PCI. Cell N defaults to base + N.
+  optional bool restart_services  = 10; // Apply to the selected O-RUs and restart gNB services
+  optional uint32 gnb_nr_pci_0    = 11; // Per-cell PCI override (else gnb_nr_pci + 0)
+  optional uint32 gnb_nr_pci_1    = 12; // Per-cell PCI override (else gnb_nr_pci + 1)
+  optional uint32 gnb_nr_pci_2    = 13; // Per-cell PCI override (else gnb_nr_pci + 2)
+  optional string nr_freq_band    = 14; // Supported bands: "n48" and "n78"
+  // Deployment-specific local addressing is required to write the configuration.
+  optional string n2_local_ip     = 15; // gNB's own N2 IP
+  optional string n3_local_ip     = 16; // gNB's own N3 IP
+  optional string n3_gateway      = 17; // N3 gateway
+  optional string n3_netmask      = 18; // N3 netmask
+
+  // gNB identifier length in bits (22 to 32). Defaults to 22.
+  optional uint32 gnb_id_length   = 19;
+  // Backhaul VLAN (0-4094, 0 = untagged).
+  optional uint32 bh_vlan         = 20;
+  // 1-based physical cell indexes (matching GnbCellTopology.cell_index).
+  // Every request replaces the selection. An empty list selects all discovered cells.
+  // All indexes must exist in live discovery before any configuration is written.
+  repeated uint32 cells           = 21;
+  // Overrides shared RF fields for the named selected cells, independently
+  // of field order. Duplicate, empty, unavailable or excluded entries fail.
+  repeated GnbCellCarrier cell_carriers = 22;
+}
+
+// Response for SET_GNB_CONFIG.
+message GnbConfigResponse {
+  bool configs_written            = 1; // Any config file was written
+  bool services_restarted         = 2; // gNB services were restarted
+  repeated string files_modified  = 3; // Paths of written configs
+  repeated string configured_orus = 4; // Serials of configured O-RUs
+}
+
+// ============================================================================
+// Transport Configuration Messages
+// ============================================================================
+
+message TransportConfigResponse {
+  string vlan_interface = 1;
+  int32 vlan_id = 2;
+  string du_mac = 3;
+  string oru_mac = 4;
+  string processing_element = 5;
+  string eaxc_du_port_bitmask = 6;
+  string eaxc_band_sector_bitmask = 7;
+  string eaxc_ccid_bitmask = 8;
+  string eaxc_ru_port_bitmask = 9;
+  repeated string tx_endpoints = 10;
+  repeated string rx_endpoints = 11;
+  bool configured = 12;
+}

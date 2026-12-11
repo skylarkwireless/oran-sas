@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+import "messages.proto";
+
+package tower;
+
+service RoutingService {
+  rpc OpenConnection (stream messaging.ConnectionCommMsg) returns (stream messaging.ConnectionCommMsg) {}
+}
